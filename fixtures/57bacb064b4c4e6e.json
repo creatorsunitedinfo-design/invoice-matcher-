@@ -1,0 +1,20 @@
+{
+  "source_file": "receipt_006_cafe.png",
+  "source_hash": "57bacb064b4c4e6e",
+  "doc_type": "領収書",
+  "direction": "出金",
+  "txn_date": "2026-05-22",
+  "counterparty": "ドトールコーヒー新橋店",
+  "amount": 420,
+  "registration_number": "T2222333344445",
+  "tax_breakdown": [
+    {
+      "rate_percent": 10,
+      "taxable_amount": 382,
+      "tax_amount": 38
+    }
+  ],
+  "description": "打合せ用コーヒー",
+  "confidence": 0.9,
+  "notes": null
+}

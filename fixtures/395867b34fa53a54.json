@@ -1,0 +1,20 @@
+{
+  "source_file": "receipt_003_taxi.png",
+  "source_hash": "395867b34fa53a54",
+  "doc_type": "領収書",
+  "direction": "出金",
+  "txn_date": "2026-05-12",
+  "counterparty": "日本交通株式会社　タクシー",
+  "amount": 2430,
+  "registration_number": "T5555555555555",
+  "tax_breakdown": [
+    {
+      "rate_percent": 10,
+      "taxable_amount": 2209,
+      "tax_amount": 221
+    }
+  ],
+  "description": "移動交通費",
+  "confidence": 0.88,
+  "notes": null
+}

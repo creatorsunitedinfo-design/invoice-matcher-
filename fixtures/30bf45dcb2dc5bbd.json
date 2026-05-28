@@ -1,0 +1,20 @@
+{
+  "source_file": "receipt_002_starbucks.png",
+  "source_hash": "30bf45dcb2dc5bbd",
+  "doc_type": "領収書",
+  "direction": "出金",
+  "txn_date": "2026-05-08",
+  "counterparty": "スターバックスコーヒー　新宿三丁目店",
+  "amount": 580,
+  "registration_number": "T9876543210987",
+  "tax_breakdown": [
+    {
+      "rate_percent": 10,
+      "taxable_amount": 528,
+      "tax_amount": 52
+    }
+  ],
+  "description": "打合せ用コーヒー",
+  "confidence": 0.92,
+  "notes": null
+}

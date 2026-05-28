@@ -1,0 +1,32 @@
+[
+  {
+    "file": "receipt_001_familymart.png",
+    "hash": "9ac1fd71e5fb12d6",
+    "vendor": "ファミリーマート　渋谷宮益坂上店"
+  },
+  {
+    "file": "receipt_002_starbucks.png",
+    "hash": "30bf45dcb2dc5bbd",
+    "vendor": "スターバックスコーヒー　新宿三丁目店"
+  },
+  {
+    "file": "receipt_003_taxi.png",
+    "hash": "395867b34fa53a54",
+    "vendor": "日本交通株式会社　タクシー"
+  },
+  {
+    "file": "receipt_004_book.png",
+    "hash": "2ca7be46414beb85",
+    "vendor": "丸善ジュンク堂書店"
+  },
+  {
+    "file": "receipt_005_lunch_no_invoice.png",
+    "hash": "41e8e02316fa75c8",
+    "vendor": "町中華 龍王軒"
+  },
+  {
+    "file": "receipt_006_cafe.png",
+    "hash": "57bacb064b4c4e6e",
+    "vendor": "ドトールコーヒー新橋店"
+  }
+]

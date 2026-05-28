@@ -1,0 +1,9 @@
+streamlit>=1.32
+pandas>=2.2
+pydantic>=2.6
+anthropic>=0.40
+python-dateutil>=2.9
+pillow>=10.0
+pypdfium2>=4.30
+chardet>=5.2
+python-dotenv>=1.0

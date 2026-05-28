@@ -1,0 +1,25 @@
+{
+  "source_file": "receipt_001_familymart.png",
+  "source_hash": "9ac1fd71e5fb12d6",
+  "doc_type": "領収書",
+  "direction": "出金",
+  "txn_date": "2026-05-05",
+  "counterparty": "ファミリーマート　渋谷宮益坂上店",
+  "amount": 1180,
+  "registration_number": "T1234567890123",
+  "tax_breakdown": [
+    {
+      "rate_percent": 10,
+      "taxable_amount": 800,
+      "tax_amount": 80
+    },
+    {
+      "rate_percent": 8,
+      "taxable_amount": 300,
+      "tax_amount": 24
+    }
+  ],
+  "description": "事務用品・飲料",
+  "confidence": 0.95,
+  "notes": null
+}

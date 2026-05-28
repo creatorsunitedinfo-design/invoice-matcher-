@@ -1,0 +1,14 @@
+{
+  "source_file": "receipt_005_lunch_no_invoice.png",
+  "source_hash": "41e8e02316fa75c8",
+  "doc_type": "領収書",
+  "direction": "出金",
+  "txn_date": "2026-05-18",
+  "counterparty": "町中華 龍王軒",
+  "amount": 1200,
+  "registration_number": null,
+  "tax_breakdown": [],
+  "description": "昼食",
+  "confidence": 0.75,
+  "notes": null
+}

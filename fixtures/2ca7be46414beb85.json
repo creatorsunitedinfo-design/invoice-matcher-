@@ -1,0 +1,20 @@
+{
+  "source_file": "receipt_004_book.png",
+  "source_hash": "2ca7be46414beb85",
+  "doc_type": "領収書",
+  "direction": "出金",
+  "txn_date": "2026-05-15",
+  "counterparty": "丸善ジュンク堂書店",
+  "amount": 3300,
+  "registration_number": "T1111222233334",
+  "tax_breakdown": [
+    {
+      "rate_percent": 10,
+      "taxable_amount": 3000,
+      "tax_amount": 300
+    }
+  ],
+  "description": "専門書籍",
+  "confidence": 0.93,
+  "notes": null
+}
