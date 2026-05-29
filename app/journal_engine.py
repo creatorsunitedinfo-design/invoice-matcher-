@@ -70,7 +70,7 @@ def _counter_account(txn: ExtractedTransaction, client: Optional[ClientMaster]) 
 def generate_journal(
     txn: ExtractedTransaction,
     client: Optional[ClientMaster] = None,
-) -> JournalEntry:
+) -> list[JournalEntry]:
     reasons: list[str] = []
 
     # --- 金額 ---
@@ -153,31 +153,52 @@ def generate_journal(
         confidence = min(1.0, confidence + 0.1)  # 過去仕訳ヒットで微増
     needs_review = bool(reasons) or txn.confidence < 0.6 or not suggestion.get("debit_account")
 
-    return JournalEntry(
-        txn_date=txn.txn_date,
-        debit_code=debit_code,
-        debit_account=debit_account,
-        debit_sub=debit_sub,
-        credit_code=credit_code,
-        credit_account=credit_account,
-        credit_sub=credit_sub,
-        amount=amount,
-        tax_code=tax_code,
-        tax_rate=tax_rate,
-        tax_category=tax_cat,
-        counterparty=txn.counterparty,
-        partner_code=suggestion.get("partner_code"),
-        description=description,
-        registration_number=txn.registration_number,
-        source_ref=txn.source_file,
-        confidence=round(confidence, 2),
-        needs_review=needs_review,
-        review_reason="／".join(reasons),
-    )
+    def _build(amt: int, tcat: TaxCategory, tcode, trate, extra_reason: str = "") -> JournalEntry:
+        rs = reasons + ([extra_reason] if extra_reason else [])
+        return JournalEntry(
+            txn_date=txn.txn_date,
+            debit_code=debit_code, debit_account=debit_account, debit_sub=debit_sub,
+            credit_code=credit_code, credit_account=credit_account, credit_sub=credit_sub,
+            amount=amt, tax_code=tcode, tax_rate=trate, tax_category=tcat,
+            counterparty=txn.counterparty, partner_code=suggestion.get("partner_code"),
+            description=description, registration_number=txn.registration_number,
+            source_ref=txn.source_file, confidence=round(confidence, 2),
+            needs_review=needs_review or bool(extra_reason), review_reason="／".join(rs),
+        )
+
+    # --- 税率別の自動分割（1証憑に8%と10%が混在する場合は行を分ける）---
+    splits = [tb for tb in txn.tax_breakdown
+              if ((tb.taxable_amount or 0) + (tb.tax_amount or 0)) > 0]
+    distinct_rates = {int(tb.rate_percent) for tb in splits}
+    if len(distinct_rates) >= 2:
+        entries: list[JournalEntry] = []
+        for tb in splits:
+            portion = (tb.taxable_amount or 0) + (tb.tax_amount or 0)
+            r = int(tb.rate_percent)
+            if is_income:
+                tcat = TaxCategory.SALES_8 if r == 8 else TaxCategory.SALES_10
+            else:
+                tcat = TaxCategory.TAXABLE_8 if r == 8 else TaxCategory.TAXABLE_10
+            tcode, trate = TAX_CATEGORY_TO_CODE.get(tcat, (None, None))
+            entries.append(_build(portion, tcat, tcode, trate, f"税率{r}%分に自動分割（要確認）"))
+        return entries
+
+    return [_build(amount, tax_cat, tax_code, tax_rate)]
+
+
+def generate_journal_single(
+    txn: ExtractedTransaction,
+    client: Optional[ClientMaster] = None,
+) -> JournalEntry:
+    """互換用：先頭の1仕訳のみ返す"""
+    return generate_journal(txn, client)[0]
 
 
 def generate_journals(
     txns: list[ExtractedTransaction],
     client: Optional[ClientMaster] = None,
 ) -> list[JournalEntry]:
-    return [generate_journal(t, client) for t in txns]
+    out: list[JournalEntry] = []
+    for t in txns:
+        out.extend(generate_journal(t, client))
+    return out

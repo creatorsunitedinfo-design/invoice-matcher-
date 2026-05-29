@@ -344,7 +344,34 @@ def tab_review():
         labels = [f"#{i+1} {r['取引先']} ¥{r['金額']:,}" for i, r in list_df.iterrows()]
         sel = st.selectbox("仕訳を選択", range(len(journals)), format_func=lambda i: labels[i])
 
+    sel = max(0, min(sel, len(journals) - 1))  # 行の増減後に範囲外にならないよう保護
     st.caption(f"選択中：#{sel + 1}（行をクリックすると切り替わります）")
+
+    # 手動で行を増減（複合仕訳・分割用）
+    def _clear_edit_keys():
+        for kk in list(st.session_state.keys()):
+            if kk.startswith("e_"):
+                del st.session_state[kk]
+
+    bcol1, bcol2, _ = st.columns([1.2, 1, 3])
+    with bcol1:
+        if st.button("➕ この仕訳を複製（分割用）", help="同じ内容の行を下に追加。金額・科目を直して手動で分割できます。"):
+            st.session_state.journals.insert(sel + 1, journals[sel].model_copy(deep=True))
+            _txns = st.session_state.get("txns") or []
+            if sel < len(_txns):
+                _txns.insert(sel + 1, _txns[sel])
+                st.session_state.txns = _txns
+            _clear_edit_keys()
+            st.rerun()
+    with bcol2:
+        if st.button("🗑 この行を削除", disabled=len(journals) <= 1):
+            st.session_state.journals.pop(sel)
+            _txns = st.session_state.get("txns") or []
+            if sel < len(_txns):
+                _txns.pop(sel)
+                st.session_state.txns = _txns
+            _clear_edit_keys()
+            st.rerun()
 
     j = journals[sel]
     txns = st.session_state.get("txns") or []
