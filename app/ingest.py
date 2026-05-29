@@ -166,31 +166,31 @@ def _load_cache(h: str, source_file: str) -> Optional[ExtractedTransaction]:
 
 
 def _extract_via_api(image_bytes: bytes, mime: str, settings: Settings) -> tuple[dict, dict]:
-    from anthropic import Anthropic
-    client = Anthropic(api_key=settings.anthropic_api_key)
-    b64 = base64.standard_b64encode(image_bytes).decode("ascii")
-    resp = client.messages.create(
-        model=settings.anthropic_model,
-        max_tokens=1024,
-        messages=[{
-            "role": "user",
-            "content": [
-                {"type": "image", "source": {"type": "base64", "media_type": mime, "data": b64}},
-                {"type": "text", "text": EXTRACTION_PROMPT},
-            ],
-        }],
+    """Google Gemini（無料枠）で証憑を構造化抽出する"""
+    from google import genai
+    from google.genai import types
+
+    client = genai.Client(api_key=settings.api_key)
+    resp = client.models.generate_content(
+        model=settings.model,
+        contents=[
+            types.Part.from_bytes(data=image_bytes, mime_type=mime),
+            EXTRACTION_PROMPT,
+        ],
+        config=types.GenerateContentConfig(response_mime_type="application/json"),
     )
-    text = resp.content[0].text.strip()
+    text = (resp.text or "").strip()
     if text.startswith("```"):
         text = text.strip("`")
         if text.startswith("json"):
             text = text[4:]
         text = text.strip()
     parsed = json.loads(text)
+    um = getattr(resp, "usage_metadata", None)
     usage = {
-        "input_tokens": resp.usage.input_tokens,
-        "output_tokens": resp.usage.output_tokens,
-        "cached_tokens": getattr(resp.usage, "cache_read_input_tokens", 0) or 0,
+        "input_tokens": getattr(um, "prompt_token_count", 0) or 0,
+        "output_tokens": getattr(um, "candidates_token_count", 0) or 0,
+        "cached_tokens": 0,
     }
     return parsed, usage
 
@@ -213,22 +213,18 @@ def ingest_image(path: Path, settings: Settings) -> ExtractedTransaction:
     cached = _load_cache(h, source_file)
     if cached is not None:
         record_cost(CostRecord(timestamp=datetime.now().isoformat(timespec="seconds"),
-                               model=settings.anthropic_model, cache_hit=True))
+                               model=settings.model, cache_hit=True))
         return cached
 
     parsed, usage = _extract_via_api(image_bytes, mime, settings)
     txn = _parsed_to_txn(parsed, source_file, h)
 
-    pricing = settings.pricing
-    in_tok, out_tok = usage["input_tokens"], usage["output_tokens"]
-    cached_tok = usage.get("cached_tokens", 0)
-    cost_usd = ((in_tok - cached_tok) * pricing["input"]
-                + cached_tok * pricing["cached_input"]
-                + out_tok * pricing["output"]) / 1_000_000
+    # Geminiの無料枠を想定しコストは0円で記録（トークン数は参考に保持）
     record_cost(CostRecord(
         timestamp=datetime.now().isoformat(timespec="seconds"),
-        model=settings.anthropic_model, input_tokens=in_tok, output_tokens=out_tok,
-        cached_tokens=cached_tok, estimated_jpy=round(cost_usd * settings.jpy_per_usd, 4),
+        model=settings.model,
+        input_tokens=usage["input_tokens"], output_tokens=usage["output_tokens"],
+        cached_tokens=0, estimated_jpy=0.0,
         image_count=1, cache_hit=False,
     ))
     _save_cache(h, txn)

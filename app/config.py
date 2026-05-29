@@ -21,20 +21,16 @@ for d in (DATA_DIR, CACHE_DIR, FIXTURES_DIR, UPLOAD_DIR, OUTPUT_DIR, LOG_DIR):
 DB_PATH = DATA_DIR / "clients.db"
 
 
-# Claude モデル価格（USD per 1M tokens, 2026年初時点の概算）
-# 為替変動・価格改定で揺れるので、JPY_PER_USD と合わせて画面で再計算する
-MODEL_PRICING_USD = {
-    "claude-haiku-4-5-20251001":   {"input": 1.00, "output": 5.00, "cached_input": 0.10},
-    "claude-sonnet-4-6":           {"input": 3.00, "output": 15.00, "cached_input": 0.30},
-    "claude-opus-4-7":             {"input": 15.00, "output": 75.00, "cached_input": 1.50},
-}
+# Google Gemini モデル（Google AI Studio の無料枠で利用可能）
+GEMINI_MODELS = ["gemini-2.0-flash", "gemini-2.5-flash", "gemini-1.5-flash"]
+GEMINI_KEY_URL = "https://aistudio.google.com/apikey"
 
 
 @dataclass
 class Settings:
     extraction_mode: str   # "fixture" or "api"
-    anthropic_api_key: str
-    anthropic_model: str
+    api_key: str           # Gemini APIキー（各ユーザーが自分のキーを入力）
+    model: str             # Geminiモデル名
     date_tolerance_days: int
     amount_tolerance_yen: int
     jpy_per_usd: float
@@ -43,8 +39,8 @@ class Settings:
     def load(cls) -> "Settings":
         return cls(
             extraction_mode=os.getenv("EXTRACTION_MODE", "fixture").lower(),
-            anthropic_api_key=os.getenv("ANTHROPIC_API_KEY", "").strip(),
-            anthropic_model=os.getenv("ANTHROPIC_MODEL", "claude-haiku-4-5-20251001").strip(),
+            api_key=os.getenv("GEMINI_API_KEY", "").strip(),
+            model=os.getenv("GEMINI_MODEL", "gemini-2.0-flash").strip(),
             date_tolerance_days=int(os.getenv("DATE_TOLERANCE_DAYS", "3")),
             amount_tolerance_yen=int(os.getenv("AMOUNT_TOLERANCE_YEN", "0")),
             jpy_per_usd=float(os.getenv("JPY_PER_USD", "150")),
@@ -54,6 +50,15 @@ class Settings:
     def is_api_mode(self) -> bool:
         return self.extraction_mode == "api"
 
+    # --- 後方互換（旧Claude経路コードが参照しても落ちないように）---
+    @property
+    def anthropic_api_key(self) -> str:
+        return self.api_key
+
+    @property
+    def anthropic_model(self) -> str:
+        return self.model
+
     @property
     def pricing(self) -> dict:
-        return MODEL_PRICING_USD.get(self.anthropic_model, MODEL_PRICING_USD["claude-haiku-4-5-20251001"])
+        return {"input": 0.0, "output": 0.0, "cached_input": 0.0}

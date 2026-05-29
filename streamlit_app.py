@@ -36,7 +36,7 @@ if "selected_client" not in st.session_state:
     st.session_state.selected_client = None
 
 
-MODELS = ["claude-haiku-4-5-20251001", "claude-sonnet-4-6", "claude-opus-4-7"]
+from app.config import GEMINI_MODELS, GEMINI_KEY_URL
 
 
 def sidebar():
@@ -45,14 +45,22 @@ def sidebar():
     mode = st.sidebar.radio(
         "動作モード", options=["fixture", "api"],
         index=0 if s.extraction_mode == "fixture" else 1,
-        format_func=lambda x: "🧪 fixture（開発・課金なし）" if x == "fixture" else "💳 api（本番・実課金）",
+        format_func=lambda x: "🧪 サンプル体験（キー不要）" if x == "fixture"
+                              else "🤖 AIで読む（要Geminiキー）",
+        help="サンプル体験＝同梱データで動作確認（無料・キー不要）。"
+             "AIで読む＝自分のGeminiキーで実際の証憑を読み取り。",
     )
     s.extraction_mode = mode
     if mode == "api":
-        s.anthropic_api_key = st.sidebar.text_input(
-            "Anthropic APIキー", value=s.anthropic_api_key, type="password", placeholder="sk-ant-…")
-        idx = MODELS.index(s.anthropic_model) if s.anthropic_model in MODELS else 0
-        s.anthropic_model = st.sidebar.selectbox("モデル", MODELS, index=idx)
+        s.api_key = st.sidebar.text_input(
+            "Gemini APIキー", value=s.api_key, type="password", placeholder="AIza…",
+            help="ご自身のGoogle Gemini APIキーを入力してください。",
+        )
+        st.sidebar.caption(f"🔑 無料キーの取得は [Google AI Studio]({GEMINI_KEY_URL}) から（無料枠あり）")
+        idx = GEMINI_MODELS.index(s.model) if s.model in GEMINI_MODELS else 0
+        s.model = st.sidebar.selectbox("モデル", GEMINI_MODELS, index=idx)
+        if not s.api_key:
+            st.sidebar.warning("APIキーを入力すると、実際の証憑をAIで読み取れます。")
 
     st.sidebar.markdown("---")
     clients = list_clients()
@@ -63,9 +71,9 @@ def sidebar():
     from app.cost_tracker import monthly_summary
     summary = monthly_summary()
     st.sidebar.markdown("---")
-    st.sidebar.markdown("### 💰 今月の利用")
+    st.sidebar.markdown("### 📊 今回の処理")
     st.sidebar.metric("処理件数", f"{summary['images']} 件")
-    st.sidebar.metric("推定コスト", f"¥{summary['jpy']:.2f}")
+    st.sidebar.caption("Geminiの無料枠を利用（コスト¥0想定）")
 
 
 # ---------------- タブ1：仕訳生成 ----------------
@@ -128,8 +136,9 @@ def tab_generate():
         accept_multiple_files=True,
     )
 
-    if s.extraction_mode == "api" and not s.anthropic_api_key:
-        st.error("⚠️ APIモードですがAPIキーが未設定です。サイドバーから入力してください。")
+    if s.extraction_mode == "api" and not s.api_key:
+        st.error("⚠️ 「AIで読む」モードですが、Gemini APIキーが未設定です。サイドバーから入力してください"
+                 "（無料キーは Google AI Studio で取得できます）。")
         return
 
     client = st.session_state.selected_client
