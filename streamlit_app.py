@@ -161,7 +161,12 @@ def tab_generate():
                 txns = ingest_file(tmp, s)
                 all_txns.extend(txns)
             except Exception as e:
-                st.warning(f"{f.name} の読み取り失敗: {e}")
+                msg = str(e)
+                if any(k in msg for k in ("503", "UNAVAILABLE", "overload", "429", "RESOURCE_EXHAUSTED")):
+                    st.warning(f"⏳ {f.name}：Geminiが一時的に混雑しています。少し待って再実行するか、"
+                               f"サイドバーで別モデル（gemini-2.5-flash 等）に切り替えてお試しください。")
+                else:
+                    st.warning(f"{f.name} の読み取り失敗: {e}")
             prog.progress(i / len(files), text=f"読み取り中 {i}/{len(files)}")
         prog.empty()
 

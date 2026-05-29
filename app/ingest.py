@@ -169,20 +169,41 @@ def _load_cache(h: str, source_file: str) -> Optional[ExtractedTransaction]:
     return ExtractedTransaction(**data)
 
 
+_RETRYABLE = ("503", "UNAVAILABLE", "overload", "429", "RESOURCE_EXHAUSTED", "500", "INTERNAL")
+
+
 def _extract_via_api(image_bytes: bytes, mime: str, settings: Settings) -> tuple[dict, dict]:
-    """Google Gemini（無料枠）で証憑を構造化抽出する"""
+    """Google Gemini（無料枠）で証憑を構造化抽出する。混雑(503等)は自動リトライ。"""
+    import time
     from google import genai
     from google.genai import types
 
     client = genai.Client(api_key=settings.api_key)
-    resp = client.models.generate_content(
-        model=settings.model,
-        contents=[
-            types.Part.from_bytes(data=image_bytes, mime_type=mime),
-            EXTRACTION_PROMPT,
-        ],
-        config=types.GenerateContentConfig(response_mime_type="application/json"),
-    )
+
+    resp = None
+    last_err = None
+    max_attempts = 4
+    for attempt in range(max_attempts):
+        try:
+            resp = client.models.generate_content(
+                model=settings.model,
+                contents=[
+                    types.Part.from_bytes(data=image_bytes, mime_type=mime),
+                    EXTRACTION_PROMPT,
+                ],
+                config=types.GenerateContentConfig(response_mime_type="application/json"),
+            )
+            break
+        except Exception as e:
+            last_err = e
+            msg = str(e)
+            if any(k in msg for k in _RETRYABLE) and attempt < max_attempts - 1:
+                time.sleep(2 ** attempt + 1)  # 2s, 3s, 5s と待ってから再試行
+                continue
+            raise
+    if resp is None:
+        raise last_err if last_err else RuntimeError("Gemini呼び出しに失敗しました")
+
     text = (resp.text or "").strip()
     if text.startswith("```"):
         text = text.strip("`")
