@@ -457,6 +457,29 @@ def tab_review():
                 st.download_button("📥 Keeper用CSVをダウンロード", f.read(), file_name=out.name,
                                    mime="text/csv", use_container_width=True)
 
+    # ===== 学習に保存（使うほど精度が上がる）=====
+    st.markdown("### 📚 学習に保存")
+    client = st.session_state.selected_client
+    if client is None:
+        st.info("確認した仕訳を「学習」に保存すると、次回から同じ取引先の科目が自動で入ります。"
+                "保存するにはサイドバーで顧問先を選択してください。")
+    else:
+        st.caption(f"確認・修正した仕訳を「{client.name}」の学習データに保存します（次回から自動補完）。")
+        if st.button(f"📚 この {len(journals)} 件を「{client.name}」の学習に保存", use_container_width=True):
+            from app.client_master import insert_journal_records
+            records = [{
+                "txn_date": j.txn_date.isoformat() if j.txn_date else None,
+                "counterparty": j.counterparty,
+                "amount": j.amount,
+                "debit_code": j.debit_code, "debit_account": j.debit_account, "debit_sub": j.debit_sub,
+                "credit_code": j.credit_code, "credit_account": j.credit_account, "credit_sub": j.credit_sub,
+                "tax_code": j.tax_code, "tax_rate": j.tax_rate,
+                "tax_category": j.tax_category.value, "partner_code": j.partner_code,
+            } for j in journals if j.counterparty and j.debit_account
+              and j.debit_account != "未確定（要確認）"]
+            n = insert_journal_records(client.client_id, records)
+            st.success(f"✅ {n} 件を学習に保存しました。次回から「{client.name}」の同じ取引先は自動補完されます。")
+
 
 # ---------------- タブ3：顧問先管理 ----------------
 def tab_clients():

@@ -42,6 +42,8 @@ EXTRACTION_PROMPT = """あなたは日本の税務会計に詳しい証憑読み
 - registration_number: インボイス登録番号（"T"+13桁。なければ null）
 - tax_breakdown: 税率内訳の配列。各要素 {"rate_percent": 8|10, "taxable_amount": 整数 or null, "tax_amount": 整数 or null}
 - description: 品目・用途など摘要のもと（簡潔に）
+- suggested_account: 想定される借方勘定科目を日本の一般的な科目名で1つ提案
+  （例：消耗品費 / 会議費 / 接待交際費 / 旅費交通費 / 通信費 / 水道光熱費 / 地代家賃 / 新聞図書費 / 仕入高 / 外注工賃 / 支払手数料 / 租税公課 / 雑費 など。売上なら 売上高）
 - raw_text: 読み取れたテキスト（参考・200字以内）
 - confidence: 0.0〜1.0の自信度
 - notes: 不明・判読困難箇所のメモ（なければ null）
@@ -121,6 +123,7 @@ def _parsed_to_txn(parsed: dict, source_file: str, source_hash: str) -> Extracte
         registration_number=parsed.get("registration_number"),
         tax_breakdown=tb,
         description=parsed.get("description"),
+        suggested_account=parsed.get("suggested_account"),
         raw_text=parsed.get("raw_text"),
         confidence=float(parsed.get("confidence") or 0.0),
         notes=parsed.get("notes"),
@@ -142,6 +145,7 @@ def _load_fixture(h: str, source_file: str) -> Optional[ExtractedTransaction]:
         "registration_number": data.get("registration_number"),
         "tax_breakdown": data.get("tax_breakdown", []),
         "description": data.get("description"),
+        "suggested_account": data.get("suggested_account"),
         "raw_text": data.get("raw_text"),
         "confidence": data.get("confidence", 1.0),
         "notes": data.get("notes") or data.get("extraction_notes"),

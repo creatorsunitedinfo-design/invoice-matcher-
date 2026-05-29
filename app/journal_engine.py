@@ -93,22 +93,31 @@ def generate_journal(
 
     # 相手科目（支払手段）は証憑タイプから決定する。過去仕訳の相手科目は
     # 取引ごとに変わりうるため学習しない（科目・税コードのみ学習）。
+    # 科目の決定優先度： ①過去仕訳の学習 ＞ ②AI（Gemini）の提案 ＞ ③既定の仮科目
+    learned_account = suggestion.get("debit_account")
+    ai_account = (txn.suggested_account or "").strip() or None
+    account_source = "learned" if learned_account else ("ai" if ai_account else "default")
+
     if is_income:
         # 入金：借方=入金手段、貸方=売上等
         debit_account = counter
-        credit_account = suggestion.get("debit_account") or DEFAULT_INCOME_ACCOUNT
+        credit_account = learned_account or ai_account or DEFAULT_INCOME_ACCOUNT
         debit_sub = None
         credit_sub = suggestion.get("debit_sub")
-        if not suggestion.get("debit_account"):
-            reasons.append("売上科目を過去仕訳から推定できませんでした（既定: 売上高）")
+        if account_source == "ai":
+            reasons.append("売上科目はAIの提案です（要確認）")
+        elif account_source == "default":
+            reasons.append("売上科目を推定できませんでした（既定: 売上高）")
     else:
-        # 出金：借方=費用科目（学習）、貸方=支払手段（証憑タイプ）
-        debit_account = suggestion.get("debit_account") or DEFAULT_EXPENSE_ACCOUNT
+        # 出金：借方=費用科目、貸方=支払手段（証憑タイプ）
+        debit_account = learned_account or ai_account or DEFAULT_EXPENSE_ACCOUNT
         credit_account = counter
         debit_sub = suggestion.get("debit_sub")
         credit_sub = None
-        if not suggestion.get("debit_account"):
-            reasons.append("借方科目を過去仕訳から推定できませんでした")
+        if account_source == "ai":
+            reasons.append("借方科目はAIの提案です（要確認）")
+        elif account_source == "default":
+            reasons.append("借方科目を推定できませんでした")
 
     # 過去仕訳に税区分があれば優先
     if suggestion.get("tax_category"):

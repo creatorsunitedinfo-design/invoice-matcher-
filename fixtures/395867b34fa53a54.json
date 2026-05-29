@@ -15,6 +15,7 @@
     }
   ],
   "description": "移動交通費",
+  "suggested_account": "旅費交通費",
   "confidence": 0.88,
   "notes": null
 }

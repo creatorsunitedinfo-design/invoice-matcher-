@@ -15,6 +15,7 @@
     }
   ],
   "description": "打合せ用コーヒー",
+  "suggested_account": "会議費",
   "confidence": 0.9,
   "notes": null
 }

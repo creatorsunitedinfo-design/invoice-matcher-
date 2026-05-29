@@ -69,6 +69,7 @@ class ExtractedTransaction(BaseModel):
     tax_breakdown: list[TaxRateBreakdown] = Field(default_factory=list, description="税率内訳")
 
     description: Optional[str] = Field(default=None, description="摘要のもと（品目・用途など）")
+    suggested_account: Optional[str] = Field(default=None, description="AIが提案する借方勘定科目")
     raw_text: Optional[str] = Field(default=None, description="抽出生テキスト（デバッグ用）")
     confidence: float = Field(default=1.0, ge=0, le=1, description="抽出信頼度")
     notes: Optional[str] = Field(default=None, description="不明箇所などの注記")

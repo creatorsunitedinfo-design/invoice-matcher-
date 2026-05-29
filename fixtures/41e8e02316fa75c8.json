@@ -9,6 +9,7 @@
   "registration_number": null,
   "tax_breakdown": [],
   "description": "昼食",
+  "suggested_account": "接待交際費",
   "confidence": 0.75,
   "notes": null
 }

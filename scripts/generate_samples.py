@@ -91,6 +91,17 @@ def draw_receipt(spec, path) -> bytes:
     return data
 
 
+# AIが提案しそうな借方科目（fixtureモードでもAI提案を再現するため）
+SUGGESTED_ACCOUNT = {
+    "receipt_001_familymart.png": "消耗品費",
+    "receipt_002_starbucks.png": "会議費",
+    "receipt_003_taxi.png": "旅費交通費",
+    "receipt_004_book.png": "新聞図書費",
+    "receipt_005_lunch_no_invoice.png": "接待交際費",
+    "receipt_006_cafe.png": "会議費",
+}
+
+
 def gen_fixtures():
     index = []
     # 既存の旧形式fixtureを掃除
@@ -106,6 +117,7 @@ def gen_fixtures():
             "txn_date": spec["date"], "counterparty": spec["vendor"],
             "amount": spec["total"], "registration_number": spec["reg"],
             "tax_breakdown": spec["rates"], "description": spec["desc"],
+            "suggested_account": SUGGESTED_ACCOUNT.get(spec["filename"]),
             "confidence": spec["conf"], "notes": None,
         }
         (FIXTURES_DIR / f"{h}.json").write_text(
